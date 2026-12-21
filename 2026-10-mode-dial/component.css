@@ -550,7 +550,10 @@
 /* --- curled words ----------------------------------------------------------
    One lap of path starting at 6 o'clock, so startOffset 50% is 12 o'clock
    for every word, with half a lap of slack each side. Each word is turned
-   to its own slot about the centre of the view box, which is the dial's. */
+   to its own slot about the centre of the view box, which is the dial's —
+   written in the drawing's own units, half of its 100, and not as 50%.
+   WebKit takes a percentage here against the word's own box, whatever
+   transform-box says, and threw every word but the first off the dial. */
 .mode-dial__engraving {
   position: absolute;
   inset: 0;
@@ -571,7 +574,7 @@
   --mode-dial-on: calc(1 - min(1, max(var(--mode-dial-i) - var(--mode-dial-sel), var(--mode-dial-sel) - var(--mode-dial-i))));
   transform: rotate(calc(var(--mode-dial-i) * var(--mode-dial-step)));
   transform-box: view-box;
-  transform-origin: 50% 50%;
+  transform-origin: 50px 50px;
   font-family: var(--mode-dial-font);
   font-size: var(--mode-dial-curl-size);
   font-stretch: var(--mode-dial-label-stretch);
