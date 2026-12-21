@@ -1260,11 +1260,16 @@
       cursor: default;
     }
 
-    /* Folded the way the component folds its keys. */
-    @container (max-width: 15rem) {
-      .demo__knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* Folded the way the component folds its keys. The waves fold sooner
+       than the knobs: four beside their name leave a phone's "Triangle" and
+       its LED wider than their button, out over both edges. */
+    @container (max-width: 20rem) {
       .demo__wave { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .demo__wave-name { grid-column: 1 / -1; }
+    }
+
+    @container (max-width: 15rem) {
+      .demo__knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     /* The patch: every token the controls have moved off its default, as the
