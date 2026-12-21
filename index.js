@@ -1558,7 +1558,9 @@ function withParam(src, key, value) {
       }
       line.replaceChildren();
       tags.forEach((tag, i) => {
-        if (i) line.append(' \u00b7 ');
+        // The space before the dot does not break, so a line can end on a
+        // dot but never start with one, which Safari did with a plain space.
+        if (i) line.append('\u00a0\u00b7 ');
         const span = document.createElement('span');
         span.className = 'piece__tech-tag';
         span.textContent = techLabel(tag);
