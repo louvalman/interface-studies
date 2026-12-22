@@ -198,6 +198,11 @@
 
   --drawn-gradients-ink: #1b1c1f;
   --drawn-gradients-ink-soft: #55565a;
+  /* For type that sits up in the colour rather than on the settled base,
+     which in this set is a card's --micro line. --night leaves it alone on
+     purpose: it moves the base the other two inks stand on, and the colour
+     above it is the same colour, too light for a light ink to clear. */
+  --drawn-gradients-ink-field: #16171b;
   --drawn-gradients-shadow: 0 18px 40px -24px rgba(24, 20, 16, 0.45);
   --drawn-gradients-border: 1px solid rgba(24, 20, 16, 0.06);
 
@@ -754,7 +759,9 @@
 
 /* --- content that sits on a surface ------------------------------------ */
 /* Placed in the lower half, where the recipe has settled to the base and
-   nothing needs a scrim to stay legible. */
+   nothing needs a scrim to stay legible. The exceptions are a card's --micro
+   line, which sits at the top of the colour, and a band's title, which reaches
+   up into it; both take a full ink, below. */
 
 .drawn-gradients__value {
   margin: 0;
@@ -779,6 +786,14 @@
   letter-spacing: var(--drawn-gradients-micro-tracking);
   text-transform: uppercase;
   color: var(--drawn-gradients-ink-soft);
+}
+
+.drawn-gradients__surface--card .drawn-gradients__micro {
+  color: var(--drawn-gradients-ink-field);
+}
+
+.drawn-gradients__surface--band .drawn-gradients__label {
+  color: var(--drawn-gradients-ink);
 }
 
 /* Content on a surface can overflow its box if a caller sets a long string

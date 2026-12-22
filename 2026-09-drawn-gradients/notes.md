@@ -97,7 +97,10 @@ runs across all three bands as one shape.
 - **It settles to the surface colour, not to a second hue.** The bottom ~40%
   is plain `#fff`. That is what makes the shape read as lit from one corner
   rather than as a two-colour blend, and it is why body copy can sit on the
-  lower half without a scrim.
+  lower half without a scrim. A card's small label is the one line that sits up
+  in the colour instead, so it has an ink of its own, `--…-ink-field`, and
+  `--night` leaves it dark: what that modifier moves is the base, and a light
+  ink on the colour above it tops out at 3.4:1.
 - **Saturation drops faster than lightness.** The hot stop is the only
   saturated colour; the wash stop is already half-way to the base. Fading a
   gradient by lightness alone leaves a muddy middle — dropping saturation first

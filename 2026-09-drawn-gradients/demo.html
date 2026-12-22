@@ -1826,8 +1826,15 @@
         <p class="demo__hint">--step --ice --night</p>
         <!-- The source's case. The labels shorten down the block, so each
              step sits further left than the one above it and the edge reads
-             as one staircase. Nothing here sets that: it is the rag. -->
-        <div class="drawn-gradients" style="width: 26rem; max-width: 100%; --drawn-gradients-size: 8rem;">
+             as one staircase. Nothing here sets that: it is the rag.
+
+             The type in these blocks stands on the page and not on a surface,
+             so it takes the page's inks. They are handed in on the
+             component's own root because it declares both there, and a value
+             inherited from further up would lose to that. -->
+        <div class="drawn-gradients" style="width: 26rem; max-width: 100%; --drawn-gradients-size: 8rem;
+                                            --drawn-gradients-ink: var(--demo-fg);
+                                            --drawn-gradients-ink-soft: var(--demo-soft);">
           <div class="drawn-gradients__usage drawn-gradients__usage--down">
             <div class="drawn-gradients__usage-row">
               <span class="drawn-gradients__usage-line drawn-gradients__usage-line--label">Overlapping art</span>
@@ -1861,7 +1868,9 @@
              white: the recipe settles to the surface colour it sits on, the
              bands carry no border or shadow to define an edge of their own,
              and only the page knows what colour it is. -->
-        <div class="drawn-gradients" style="width: 26rem; max-width: 100%; --drawn-gradients-size: 8rem;">
+        <div class="drawn-gradients" style="width: 26rem; max-width: 100%; --drawn-gradients-size: 8rem;
+                                            --drawn-gradients-ink: var(--demo-fg);
+                                            --drawn-gradients-ink-soft: var(--demo-soft);">
           <div class="drawn-gradients__usage drawn-gradients__usage--up">
             <div class="drawn-gradients__usage-row">
               <span class="drawn-gradients__usage-line drawn-gradients__usage-line--label">Wash</span>
@@ -1929,7 +1938,9 @@
              but a misuse of it, and rendering the hairline that results is
              advertising a defect. The requirement is in notes.md, in prose,
              where a requirement belongs. -->
-        <div class="drawn-gradients" style="width: 26rem; max-width: 100%; --drawn-gradients-size: 8rem;">
+        <div class="drawn-gradients" style="width: 26rem; max-width: 100%; --drawn-gradients-size: 8rem;
+                                            --drawn-gradients-ink: var(--demo-fg);
+                                            --drawn-gradients-ink-soft: var(--demo-soft);">
           <div class="drawn-gradients__usage drawn-gradients__usage--down">
             <div class="drawn-gradients__usage-row">
               <span class="drawn-gradients__usage-line drawn-gradients__usage-line--label">Overlapping art</span>
@@ -2001,7 +2012,9 @@
              colour it sits on, and only the page knows what that is. -->
         <div class="drawn-gradients"
              style="width: 26rem; max-width: 100%; --drawn-gradients-size: 8rem;
-                    --drawn-gradients-row-gap: 1.75rem;">
+                    --drawn-gradients-row-gap: 1.75rem;
+                                            --drawn-gradients-ink: var(--demo-fg);
+                                            --drawn-gradients-ink-soft: var(--demo-soft);">
           <div class="drawn-gradients__usage drawn-gradients__usage--down">
             <div class="drawn-gradients__usage-row">
               <span class="drawn-gradients__usage-line drawn-gradients__usage-line--label">Overlapping art</span>
@@ -2106,7 +2119,7 @@
         </li>
         <li>
           <h3 class="demo__notes-head">It settles to the surface colour, not to a second hue.</h3>
-          <p>The bottom ~40% is plain <code>#fff</code>. That is what makes the shape read as lit from one corner rather than as a two-colour blend, and it is why body copy can sit on the lower half without a scrim.</p>
+          <p>The bottom ~40% is plain <code>#fff</code>. That is what makes the shape read as lit from one corner rather than as a two-colour blend, and it is why body copy can sit on the lower half without a scrim. A card's small label is the one line that sits up in the colour instead, so it has an ink of its own, <code>--…-ink-field</code>, and <code>--night</code> leaves it dark: what that modifier moves is the base, and a light ink on the colour above it tops out at 3.4:1.</p>
         </li>
         <li>
           <h3 class="demo__notes-head">Saturation drops faster than lightness.</h3>
