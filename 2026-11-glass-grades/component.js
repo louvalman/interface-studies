@@ -294,12 +294,25 @@
     // brought to its middle when the glass lands. Only the rail moves, never
     // the page.
     var rail = root.querySelector('.glass-grades__rail');
-    function centre(i) {
+    function centre(i, still) {
       if (!rail || rail.scrollWidth <= rail.clientWidth + 1) return;
       var chip = radios[i].closest('.glass-grades__chip').getBoundingClientRect();
       var box = rail.getBoundingClientRect();
       var left = rail.scrollLeft + (chip.left - box.left) - (rail.clientWidth - chip.width) / 2;
-      rail.scrollTo({ left: Math.max(0, left), behavior: reduce.matches ? 'auto' : 'smooth' });
+      rail.scrollTo({ left: Math.max(0, left), behavior: still || reduce.matches ? 'auto' : 'smooth' });
+    }
+    // And before anything has moved: a rail opens at its first selector, so a
+    // light chosen in the markup could start cut off, or out of sight. The
+    // observer reports once as it starts, before the first paint, and again
+    // when the width changes, as it does when a phone is turned. Neither is a
+    // landing, so the rail is simply there rather than travelling.
+    if (rail && typeof ResizeObserver === 'function') {
+      var railWidth = 0;
+      new ResizeObserver(function () {
+        if (rail.clientWidth === railWidth) return;
+        railWidth = rail.clientWidth;
+        centre(checkedIndex(), true);
+      }).observe(rail);
     }
 
     /* ── the glide: how the glass gets to a pane ──

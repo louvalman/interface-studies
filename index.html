@@ -1488,10 +1488,14 @@
               <path d="M8 .5H5.5a2.5 2.5 0 0 0 0 5H8zM8 5.5H5.5a2.5 2.5 0 0 0 0 5H8zM8 10.5H5.5a2.5 2.5 0 0 0 0 5H8zM8 .5h2.5a2.5 2.5 0 0 1 0 5H8z" />
               <circle cx="10.5" cy="8" r="2.5" />
             </svg>
-            <span data-i18n="foot.getFile">Get the file on Figma Community</span>
-            <svg class="foot__link-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
-              <path d="M4 12 12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <!-- The arrow is in the line of text rather than beside it, so
+               where the words wrap it follows the last one. The word joiner
+               is what holds it there: no line may break on either side. -->
+            <span>
+              <span data-i18n="foot.getFile">Get the file on Figma Community</span><span class="foot__invite-arrow">&#8288;<svg class="foot__link-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
+                <path d="M4 12 12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg></span>
+            </span>
           </a>
         </div>
       </div>

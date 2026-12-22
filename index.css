@@ -2655,6 +2655,20 @@ body.is-locked {
   font-size: 1rem;
 }
 
+/* Where the label wraps, the mark stays on its first line and the arrow
+   follows its last word, a flex gap's width after it. */
+.foot__invite-link .foot__link-mark {
+  align-self: flex-start;
+  margin-top: calc((1lh - 0.95rem) / 2);
+}
+.foot__invite-link { line-height: 1.5; }
+.foot__invite-arrow { white-space: nowrap; }
+.foot__invite-arrow .foot__link-arrow {
+  display: inline-block;
+  margin-left: 0.35rem;
+  vertical-align: baseline;
+}
+
 /* The file's own mark in front of the label, so the band's one ask reads as
    the Figma file rather than as one more footer link — it shares its style
    with the GitHub link below and needed something of its own that was not a

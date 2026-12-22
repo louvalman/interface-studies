@@ -124,6 +124,17 @@
       width: min(100%, 64rem);
     }
 
+    /* The three-slot board's columns, handed to it inline. Four put a 1x1, a
+       2x1 and a 2x2 side by side, but only while two of them are the 16rem the
+       fuller composition asks for. On a phone the wide slot was 157px and the
+       two larger tiles read the same, so there the board has two columns and
+       the wide slot is the whole row. */
+    :root { --demo-slot-cols: 2; }
+
+    @media (min-width: 36rem) {
+      :root { --demo-slot-cols: 4; }
+    }
+
     /* The narrow-container state. The point of it is that the component
        reflows against the column it is GIVEN rather than against the viewport,
        so this is a plain width on the demo's own wrapper and no rule of it
@@ -1099,7 +1110,7 @@
       <section class="demo__state" data-reveal>
         <p class="demo__caption" data-i18n="state.slots">One tile's markup, three slots &mdash; identical HTML in a 1&times;1, a 2&times;1 and a 2&times;2. Nothing was added to it; the slot decided</p>
         <div class="bento-grid">
-          <ul class="bento-grid__board" style="--bento-grid-cols: 4;">
+          <ul class="bento-grid__board" style="--bento-grid-cols: var(--demo-slot-cols);">
             <li class="bento-grid__tile">
               <details class="bento-grid__panel">
                 <summary class="bento-grid__face">
@@ -1733,6 +1744,11 @@
               narrowest wide one. Padding lives on the panel inside the tile
               rather than on the tile, so the box a container query measures
               stays equal to the slot the grid handed over.</p>
+            <p>A third query answers for a tile too narrow for its label and its
+              cue to share a line. The board&rsquo;s own ladder never makes one,
+              since its narrowest unit is 146px, but a board told to hold four
+              columns on a phone makes them 72px wide: there the label drops
+              under the cue, and the figure and its unit stack.</p>
           </li>
           <li>
             <h3 class="demo__notes-head">Opening a tile is the whole interaction, and it is a <code>&lt;details&gt;</code>.</h3>
@@ -1767,6 +1783,13 @@
               to it, where before a click anywhere landed on nothing for 460ms
               of every 1200ms rung. A tile in flight still swallows its click,
               rather than opening whichever tile has arrived under it.</p>
+            <p>Nor does the ladder move the page under someone reading on. The
+              board is 552px tall at four columns and 1680 at one, and Safari
+              has no scroll anchoring, so the text below it jumped by up to
+              1128px a rung. It steps only while half of its lead tile is on
+              screen: the lead is at the top and the same height on every rung,
+              so with it in view everything that moves is below what is being
+              looked at.</p>
           </li>
           <li>
             <h3 class="demo__notes-head">One plate, one accent, and the accent is always the same thing.</h3>

@@ -37,6 +37,12 @@ in the same gesture.
   rather than on the tile, so the box a container query measures stays equal to
   the slot the grid handed over.
 
+  A third query answers for a tile too narrow for its label and its cue to
+  share a line. The board's own ladder never makes one, since its narrowest
+  unit is 146px, but a board told to hold four columns on a phone makes them
+  72px wide: there the label drops under the cue, and the figure and its unit
+  stack.
+
 - **Opening a tile is the whole interaction, and it is a `<details>`.** The tile
   is an `<li>`; the `<details>` inside owns the open state and the `<li>` reads
   it back with `:has()`, promoting the tile to 2×2. The board re-packs because
@@ -80,6 +86,13 @@ in the same gesture.
   its hit and swallows it: the live board under a moving tile is already in its
   new arrangement, and a click passed through would open whichever tile had
   arrived there.
+
+  Nor does the ladder move the page under someone reading on. The board is
+  552px tall at four columns and 1680 at one, and Safari has no scroll
+  anchoring, so the text below it jumped by up to 1128px a rung. It steps only
+  while half of its lead tile is on screen: the lead is at the top and the same
+  height on every rung, so with it in view everything that moves is below what
+  is being looked at.
 
 - **One plate, one accent, and the accent is always the same thing.** Flat and
   unlit — no gradient, no tint — and the lift is a 5px offset block of the
