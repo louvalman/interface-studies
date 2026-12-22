@@ -124,6 +124,13 @@
       width: min(100%, 64rem);
     }
 
+    /* The page's blocks stand in here rather than in .demo itself, so this
+       repeats its rhythm. */
+    .demo__main {
+      display: grid;
+      gap: 3rem;
+    }
+
     /* The three-slot board's columns, handed to it inline. Four put a 1x1, a
        2x1 and a 2x2 side by side, but only while two of them are the 16rem the
        fuller composition asks for. On a phone the wide slot was 157px and the
@@ -834,6 +841,10 @@
       <span data-i18n="back">All studies</span>
     </a>
 
+    <!-- What the page is for, from here to the end of the decisions: the
+         switches and the way back stay outside it, so a screen reader can
+         jump past them. -->
+    <main class="demo__main">
     <header class="demo__intro">
       <p class="demo__kicker" data-reveal>
         <span class="demo__kicker-date">2026-09 &middot;</span> <span data-i18n="type">Layout</span> &middot;
@@ -1853,6 +1864,7 @@
         </p>
     </div>
   </details>
+    </main>
 
   </div>
   <!-- This page's part of the chrome: its Danish and what its hooks do. The

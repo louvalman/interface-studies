@@ -835,6 +835,10 @@
       <span data-i18n="back">All studies</span>
     </a>
 
+    <!-- What the page is for, from here to the end of the decisions: the
+         switches and the way back stay outside it, so a screen reader can
+         jump past them. -->
+    <main>
     <header class="demo__intro">
       <p class="demo__kicker" data-reveal>
         <span class="demo__kicker-date">2026-09 &middot;</span> <span data-i18n="type">Card</span> &middot;
@@ -1089,7 +1093,6 @@
       </section>
     </div>
 
-  </div>
 
   <!-- notes.md, rendered. Closed by default: the states are what the page is
        for, and the decisions are what you open when you want to know why. A
@@ -1161,6 +1164,8 @@
       </p>
     </div>
   </details>
+    </main>
+  </div>
 
   <!-- This page's part of the chrome: its Danish and what its hooks do. The
        generated script below reads it; nothing else does. -->
