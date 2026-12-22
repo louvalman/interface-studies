@@ -119,13 +119,10 @@ follows, and the tiles are written in the order they should be read.
 The row height is measured rather than chosen. A tile's face gets the row less
 48px — two for the border, 36 for the panel's padding, ten for the panel's gap
 to its own closed details — and the tallest thing any face has to hold is the
-flow tile's 101px — a drawing, a label and a line of type. 11rem is the first
-round figure that clears it, and it was measured against 117px when that
-drawing was larger; the constraint has since relaxed and the row has not,
-because what sets it now is the lead's proportion rather than the tightest
-face. Every
-earlier value clipped something, and quietly: at 7rem six tiles, at 9rem four,
-by 2 to 37 pixels each. Two smaller findings came out of the same sweep. A
+flow tile's: a drawing, a label and a line of type, 121px on a 320px phone
+where that line wraps once more, and 102 at 390. 11rem is the first round
+figure that clears it. Every earlier value clipped something, and quietly: at
+7rem six tiles, at 9rem four, by 2 to 37 pixels each. Two smaller findings came out of the same sweep. A
 figure set at `line-height: 1` overflows its own line box by about 0.15em,
 which with an auto margin pinning it to the bottom of the face lands exactly on
 the clip. And an aside gets two lines — at the narrowest width one appears at,

@@ -342,6 +342,9 @@ All page-level context lives here, and only here:
 - `notes.md`, rendered — see below
 - where the study has a React adapter, a second closed `<details>` under the
   decisions offering it — see **A React adapter, generated**
+- a `<main>` from the intro to the end of the decisions, with the switches and
+  the back link before it, so a screen reader can jump past them to the study.
+  Where `.demo` is a grid, `.demo__main` repeats its gap
 - the arrival: `data-reveal` on the page's own blocks, the motion in its
   `<style>` and a script of its own — see **The demo page arrives** below
 - the companion Figma file's Community listing and the study's own folder on
@@ -1301,9 +1304,9 @@ Two things legitimately sweep every folder, and both are the same shape. One is
 an identity change — the site was renamed, and each `demo.html` carries its own
 copy of the back link's strings. The other is a page contract every demo has to
 meet, which is how the language switch arrived, how the theme switch did, how
-the page arrival did, how the Figma link did, how the GitHub link did and how
-the back link came onto the switches' line on a phone: each folder gets its
-own copy, written into its own file, in its own palette.
+the page arrival did, how the `<main>` did, how the Figma link did, how the
+GitHub link did and how the back link came onto the switches' line on a phone:
+each folder gets its own copy, written into its own file, in its own palette.
 
 Neither is a refactor. The test is what the folder owns afterwards: a sweep
 that leaves every folder holding its own copy is a sweep; one that leaves them

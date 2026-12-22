@@ -123,6 +123,14 @@
       width: min(100%, 76rem);
     }
 
+    /* The page's blocks stand in here rather than in .demo itself, so this
+       repeats its rhythm. */
+    .demo__main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 3rem;
+    }
+
     /* The three states in a row when there is room for them, two and then
        one as the page narrows. Each track is at least a faceplate wide, so a
        component never has to squeeze to share a row. */
@@ -1743,6 +1751,10 @@
       <span data-i18n="back">All studies</span>
     </a>
 
+    <!-- What the page is for, from here to the end of the decisions: the
+         switches and the way back stay outside it, so a screen reader can
+         jump past them. -->
+    <main class="demo__main">
     <header class="demo__intro">
       <p class="demo__kicker" data-reveal>
         <span class="demo__kicker-date">2026-09 &middot;</span> <span data-i18n="type">Aesthetic</span> &middot;
@@ -3156,6 +3168,7 @@ float sig(float t) {
         </p>
     </div>
   </details>
+    </main>
 
   </div>
 

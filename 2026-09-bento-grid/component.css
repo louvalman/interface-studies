@@ -38,9 +38,9 @@
      Set from the measurement rather than by eye. A tile's face gets the row
      less 48px — two for the border, 36 for the panel's padding, ten for the
      panel's gap to its own closed details — and the tallest thing any face has
-     to hold is the mark tile at 117px: an 11px label, a two-line 38px aside,
-     a 48px mark and two 10px gaps. 176px is the first round figure that clears
-     it. Every earlier value clipped something: at 7rem, six tiles; at 9rem,
+     to hold is the flow tile at 121px, on a 320px phone where its line of
+     type wraps once more than it does from 390 up. 176px is the first round
+     figure that clears it. Every earlier value clipped something: at 7rem, six tiles; at 9rem,
      four; and the failures were small and quiet, 2 to 37 pixels, which is the
      kind that survives a look and turns up in a screenshot later.
 
