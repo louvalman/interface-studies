@@ -1783,6 +1783,13 @@
               to it, where before a click anywhere landed on nothing for 460ms
               of every 1200ms rung. A tile in flight still swallows its click,
               rather than opening whichever tile has arrived under it.</p>
+            <p>Nor does the ladder move the page under someone reading on. The
+              board is 552px tall at four columns and 1680 at one, and Safari
+              has no scroll anchoring, so the text below it jumped by up to
+              1128px a rung. It steps only while half of its lead tile is on
+              screen: the lead is at the top and the same height on every rung,
+              so with it in view everything that moves is below what is being
+              looked at.</p>
           </li>
           <li>
             <h3 class="demo__notes-head">One plate, one accent, and the accent is always the same thing.</h3>

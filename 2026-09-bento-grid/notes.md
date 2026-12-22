@@ -87,6 +87,13 @@ in the same gesture.
   new arrangement, and a click passed through would open whichever tile had
   arrived there.
 
+  Nor does the ladder move the page under someone reading on. The board is
+  552px tall at four columns and 1680 at one, and Safari has no scroll
+  anchoring, so the text below it jumped by up to 1128px a rung. It steps only
+  while half of its lead tile is on screen: the lead is at the top and the same
+  height on every rung, so with it in view everything that moves is below what
+  is being looked at.
+
 - **One plate, one accent, and the accent is always the same thing.** Flat and
   unlit — no gradient, no tint — and the lift is a 5px offset block of the
   same ink rather than a blur, because a soft shadow would put light into a

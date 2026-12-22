@@ -762,6 +762,12 @@
   animation: bento-grid-settle var(--bento-grid-cycle) ease-out infinite;
 }
 
+/* component.js holds the ladder while its first tile is out of view, so that
+   it does not move the page under someone reading below it. Where the keyframes
+   are what is stepping, they stop at the rung they are on. */
+.bento-grid--held .bento-grid__board,
+.bento-grid--held .bento-grid__tile { animation-play-state: paused; }
+
 /* The promoted tile settles in as well. A selector starting to match is enough
    to run an animation, so `:has()` going true on open is what fires this — and
    it is the tile that was clicked, which is where the eye already is. The

@@ -133,12 +133,13 @@
       }
     );
 
-    if (root.classList.contains('bento-grid--cycling')) ladder(board, change);
+    if (root.classList.contains('bento-grid--cycling')) ladder(root, board, change);
   }
 
-  function ladder(board, change) {
+  function ladder(root, board, change) {
     var at = 0;
     var timer = 0;
+    var seen = true;
 
     function step() {
       at = (at + 1) % RUNGS.length;
@@ -149,7 +150,7 @@
 
     function run() {
       halt();
-      if (motion.matches || document.hidden) return;
+      if (motion.matches || document.hidden || !seen) return;
       timer = setInterval(step, RUNG_MS);
     }
 
@@ -164,6 +165,27 @@
     /* A board stepping through four arrangements in a tab nobody is looking at
        is four layouts and four transitions a second and a half, for nothing. */
     document.addEventListener('visibilitychange', run);
+
+    /* Nor may it move the page under someone reading on. The board is 552px
+       tall at four columns and 1680 at one, so every rung pushes what comes
+       after it up or down, and Safari has no scroll anchoring to hold the
+       reader's place: text below it jumped by up to 1128px a rung.
+
+       So it steps only while half of its first tile is on screen. That tile and
+       not the board, because it is the one part that stays put: the lead is at
+       the top and the same height on every rung, so with it in view everything
+       that moves is below what is being looked at. A sliver of the board would
+       be enough to go on stepping if the board were what was watched. */
+    var lead = board.querySelector('.bento-grid__tile');
+    if (lead && typeof IntersectionObserver === 'function') {
+      new IntersectionObserver(function (entries) {
+        var now = entries[entries.length - 1].intersectionRatio >= 0.5;
+        if (now === seen) return;
+        seen = now;
+        root.classList.toggle('bento-grid--held', !seen);
+        run();
+      }, { threshold: 0.5 }).observe(lead);
+    }
 
     if (motion.addEventListener) motion.addEventListener('change', run);
     else if (motion.addListener) motion.addListener(run);
