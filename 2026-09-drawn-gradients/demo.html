@@ -746,6 +746,7 @@
       color: var(--demo-soft);
     }
 
+    .demo__group-note code,
     .demo__notes code {
       font-family: "Fragment Mono", ui-monospace, monospace;
       font-size: 0.85em;
@@ -755,6 +756,10 @@
       /* Declarations run long and a code span may not push the page sideways. */
       overflow-wrap: anywhere;
     }
+
+    /* The note's own grey is 4.31:1 on the chip's tint, so the chip takes the
+       tone the hints use. */
+    .demo__group-note code { color: var(--demo-soft); }
 
     .demo__notes a {
       color: inherit;
@@ -1645,8 +1650,8 @@
       <h2 class="demo__group-title" data-i18n="group.themes">Themes</h2>
       <p class="demo__group-note" data-i18n="group.themesNote">
         A theme sets three colour stops and nothing else, so it composes with
-        any shape and either recipe. `--night` is the exception: it moves the
-        base the colour settles to, and layers over any of them.
+        any shape and either recipe. <code>--night</code> is the exception: it
+        moves the base the colour settles to, and layers over any of them.
       </p>
     </div>
 
@@ -1790,8 +1795,8 @@
       <h2 class="demo__group-title" data-i18n="group.inUse">In use</h2>
       <p class="demo__group-note" data-i18n="group.inUseNote">
         Content sits in the lower half, where the recipe has settled to the base
-        and nothing needs a scrim to stay legible. --step is the other way
-        round: the surface goes inside a block of type, its steps landing on
+        and nothing needs a scrim to stay legible. <code>--step</code> is the
+        other way round: the surface goes inside a block of type, its steps landing on
         the same lines.
       </p>
     </div>
@@ -2209,11 +2214,11 @@
         'group.inUse': 'I brug',
         'group.inUseNote': 'Indhold sidder i den nederste halvdel, hvor '
           + 'opskriften er faldet til bundfarven, og hvor intet behøver et '
-          + 'slør for at forblive læsbart. `--step` er det omvendte: fladen '
+          + 'slør for at forblive læsbart. <code>--step</code> er det omvendte: fladen '
           + 'placeres inde i en tekstblok, med trinnene på de samme linjer.',
         'group.themes': 'Temaer',
         'group.themesNote': 'Et tema sætter tre farvestop og intet andet, så det '
-          + 'kan kombineres med enhver form og begge opskrifter. `--night` er '
+          + 'kan kombineres med enhver form og begge opskrifter. <code>--night</code> er '
           + 'undtagelsen: den flytter bundfarven, farven falder til, og lægger '
           + 'sig oven på et hvilket som helst af dem.',
         'state.tile': 'Flise',
