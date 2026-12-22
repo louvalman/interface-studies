@@ -684,8 +684,16 @@
   position: absolute;
   /* Blur samples transparency beyond the artwork, so the artwork has to run
      past the frame — clipped to it, the edges would fade to nothing and the
-     shape would read as a vignette instead of a fill. */
+     shape would read as a vignette instead of a fill.
+
+     The size is stated as well as the inset, because an inset does not
+     stretch an SVG: it is a replaced element and keeps a size of its own.
+     In WebKit that was the frame's width, so every drawing faded out along
+     its right and bottom edges. In Chromium it was the drawing's own square,
+     so the arch did along its foot. */
   inset: calc(var(--drawn-gradients-bleed) * -1);
+  width: calc(100% + 2 * var(--drawn-gradients-bleed));
+  height: calc(100% + 2 * var(--drawn-gradients-bleed));
   filter: blur(var(--drawn-gradients-blur));
   opacity: var(--drawn-gradients-mix);
   transition: opacity var(--drawn-gradients-mix-ease);
