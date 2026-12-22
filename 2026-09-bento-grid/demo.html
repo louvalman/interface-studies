@@ -880,8 +880,9 @@
           <ul class="bento-grid__board">
 
             <!-- The lead. The only tile with a fill rather than a surface, which is
-                 what makes it read as the lead at any column count. It opens by
-                 default; closing it drops it to a unit tile and the board re-packs. -->
+                 what makes it read as the lead at any column count. It starts closed
+                 like the rest; opening any tile gives it this size and re-packs the
+                 board. -->
             <li class="bento-grid__tile bento-grid__tile--feature bento-grid__plate">
               <details class="bento-grid__panel">
                 <summary class="bento-grid__face">
@@ -1196,8 +1197,9 @@
             <ul class="bento-grid__board">
 
               <!-- The lead. The only tile with a fill rather than a surface, which is
-                   what makes it read as the lead at any column count. It opens by
-                   default; closing it drops it to a unit tile and the board re-packs. -->
+                   what makes it read as the lead at any column count. It starts closed
+                   like the rest; opening any tile gives it this size and re-packs the
+                   board. -->
               <li class="bento-grid__tile bento-grid__tile--feature bento-grid__plate">
                 <details class="bento-grid__panel">
                   <summary class="bento-grid__face">
@@ -1441,8 +1443,9 @@
           <ul class="bento-grid__board">
 
             <!-- The lead. The only tile with a fill rather than a surface, which is
-                 what makes it read as the lead at any column count. It opens by
-                 default; closing it drops it to a unit tile and the board re-packs. -->
+                 what makes it read as the lead at any column count. It starts closed
+                 like the rest; opening any tile gives it this size and re-packs the
+                 board. -->
             <li class="bento-grid__tile bento-grid__tile--feature bento-grid__plate">
               <details class="bento-grid__panel">
                 <summary class="bento-grid__face">
@@ -1819,8 +1822,8 @@
 
         <p class="demo__notes-lede">
           The row height is measured rather than chosen. A tile's face gets the
-          row less 48px, and the tallest thing any face has to hold is the mark
-          tile's 117px; 11rem is the first round figure that clears it. Every
+          row less 48px, and the tallest thing any face has to hold is the flow
+          tile's 121px, on a 320px phone; 11rem is the first round figure that clears it. Every
           earlier value clipped something, and quietly &mdash; at 7rem six
           tiles, at 9rem four, by 2 to 37 pixels each. A figure set at
           <code>line-height: 1</code> overflows its own line box by about
