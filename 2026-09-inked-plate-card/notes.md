@@ -186,6 +186,15 @@ brightness: porcelain, `--acid`, `--graphite`, `--ochre`, `--indigo` and
   between. The bracket frame and the dot grid stay in px for the same reason a
   hairline does.
 
+The count is muted below the text floor on four of the six surfaces, and stays
+there by choice. `.inked-plate-card__count` against its caption plate measures
+3.40:1 on `--ochre`, 3.77 on `--chalk`, 3.98 on porcelain and 4.49 on `--acid`;
+`--graphite` and `--indigo` clear 4.5 at 4.57 and 4.70. What the design wanted
+is a tally that reads as printed into the plate rather than as a second line of
+copy beside the note, and at 4.5 on ochre or chalk it starts competing with it.
+It says nothing a reader has to act on, the lines it counts are drawn directly
+above it, and none of the four goes under 3:1.
+
 Where there is no pointer, nothing is lost, because the draw is a load event
 rather than a hover one — the component's whole behaviour happens before anyone
 touches it. `(hover: none)` still gets the re-ink on `:active`, held for the
