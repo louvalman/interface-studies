@@ -169,8 +169,8 @@ function withParam(src, key, value) {
       'cta.quickLookOf': 'Hurtigt kig: Kort med detaljepanel',
       'ghost.title': 'Kommende studie',
       'ghost.est': 'Forventet start',
-      'ghost.month.dec': 'december',
       'ghost.month.jan': 'januar',
+      'ghost.month.feb': 'februar',
       'foot.inviteTitle': 'Tag samlingen med dig,',
       'foot.inviteTitleTail': 'i Figma.',
       'a11y.filePage': 'En studies side i Figma-filen: en Start here-ramme, '
