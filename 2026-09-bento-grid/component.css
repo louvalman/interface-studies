@@ -50,6 +50,7 @@
   --bento-grid-row: clamp(11rem, 17cqi, 12rem);
   --bento-grid-gap: 0.75rem;
   --bento-grid-pad: 1.125rem;
+  --bento-grid-pad-narrow: 0.5rem;
   --bento-grid-radius: 0.875rem;
 
   /* Chalk, not paper: a warm unlit ground that the flat colour sits on
@@ -660,15 +661,46 @@
   .bento-grid__aside { display: block; }
 }
 
-/* A floor under the above, and it is the board's question rather than the
-   tile's: once the board is down to one column, every tile is already as wide
-   as anything here is ever going to get, so the compact composition has
-   nothing left to save room for. It only fires below a board of about 258px —
-   a 320px phone with generous page padding — where the tile's own 16rem test
-   would start failing and take a sentence with it that has nowhere else to go,
-   since promoting a tile at one column buys rows and not columns. */
+/* A floor under the above. Once the board is down to one column, every tile
+   is already as wide as anything here is ever going to get, so the compact
+   composition has nothing left to save room for. It matters below a board of
+   about 258px — a 320px phone with generous page padding — where the tile's own
+   16rem test would start failing and take a sentence with it that has nowhere
+   else to go, since promoting a tile at one column buys rows and not columns.
+
+   Both questions are asked, and the second one was missing. A narrow board is
+   not always a one-column board: --bento-grid-cols can be set from outside, and
+   the stepped ladder sets it to four whatever the width. Asked of the board
+   alone, a 72px tile on a phone was handed the whole sentence, which pushed its
+   figure out of the tile. 12rem is wider than two columns' share of a 22rem
+   board, so only a tile with the row to itself answers. */
 @container bento-grid-root (max-width: 22rem) {
-  .bento-grid__aside { display: block; }
+  @container bento-grid-tile (min-width: 12rem) {
+    .bento-grid__aside { display: block; }
+  }
+}
+
+/* The other end: a tile too narrow for its label and its cue to share a line.
+   The board's own ladder never makes one — its narrowest unit is 146px — but a
+   board told to hold three or four columns on a phone makes them 60 to 116px
+   wide. The cue keeps its corner and the label drops under it, which is the
+   1.25rem it kept clear beside itself, kept clear above instead; the figure
+   and its unit stack. */
+@container bento-grid-tile (max-width: 7.75rem) {
+  .bento-grid__panel {
+    --bento-grid-pad: var(--bento-grid-pad-narrow);
+    --bento-grid-label-tracking: 0.04em;
+  }
+  .bento-grid__label { margin-top: 1.25rem; padding-right: 0; }
+  .bento-grid__figure { font-size: calc(var(--bento-grid-figure-size) * 0.8); }
+  .bento-grid__foot { flex-direction: column; align-items: flex-start; gap: 0; }
+}
+
+/* And the two rungs laid across go back to being stacked where half the tile
+   is too narrow for "4 columns". They were laid across to make room for the
+   aside, and below 12rem there is no aside. */
+@container bento-grid-tile (width < 12rem) {
+  .bento-grid__ladder--across { grid-auto-flow: row; }
 }
 
 /* Wide AND tall — the lead tile, and any tile that has been opened into the

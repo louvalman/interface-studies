@@ -37,6 +37,12 @@ in the same gesture.
   rather than on the tile, so the box a container query measures stays equal to
   the slot the grid handed over.
 
+  A third query answers for a tile too narrow for its label and its cue to
+  share a line. The board's own ladder never makes one, since its narrowest
+  unit is 146px, but a board told to hold four columns on a phone makes them
+  72px wide: there the label drops under the cue, and the figure and its unit
+  stack.
+
 - **Opening a tile is the whole interaction, and it is a `<details>`.** The tile
   is an `<li>`; the `<details>` inside owns the open state and the `<li>` reads
   it back with `:has()`, promoting the tile to 2×2. The board re-packs because
