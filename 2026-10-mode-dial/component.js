@@ -61,6 +61,7 @@
   var CROSS = 0.6;                 /* a detent is crossed 0.6 of a step past it */
   var CENTRE = 0.15;               /* ignore a press this close to the middle: --mode-dial-hit-in, 7.5cqi, where no slice is either */
   var GRIP = [0.77, 0.87];         /* the knurl, as shares of the dial's half-width: --mode-dial-hit-out to its own edge, 38.5 to 43.5cqi */
+  var ASIDE = 0.5;                 /* sin 30: a touch further round than that from the top or the bottom is the dial's, not the page's */
   var SLOP = { mouse: 4, touch: 8, pen: 8 };  /* px a press may wander and still be a click, whatever the angle says */
   var SET_MS = 180;                /* the key's pressed look after a commit */
   var BUZZ_MS = 40;                /* no two buzzes closer than this */
@@ -1103,9 +1104,11 @@
 
     /* --- 2. the drag --------------------------------------------------------
        From a primary pointer of any type, anywhere on the dial but the key.
-       The dial is touch-action: pan-y and the knurl none, so a vertical swipe
-       over the face still scrolls the page — the browser takes it and sends
-       pointercancel, which abandons the drag where the last detent left it. */
+       The dial is touch-action: pan-y, and what a finger does with that is
+       settled by where it lands (below): near the top and the bottom a
+       vertical swipe scrolls the page — the browser takes it and sends
+       pointercancel, which abandons the drag where the last detent left it —
+       and everywhere else it turns the dial. */
 
     var drag = null;
     var raf = 0;
@@ -1124,6 +1127,18 @@
     function onGrip(x, y) {
       var r = reach(x, y);
       return r >= GRIP[0] && r <= GRIP[1];
+    }
+
+    /* Whether a point is on a part of the face where the way round is up and
+       down. The way round is square to the line from the middle, so near the
+       top and the bottom it is sideways and pan-y already leaves it to the
+       dial; past ASIDE it is the page's own direction, and every option but
+       the ones at the top and the bottom could only scroll. */
+    function isAside(x, y) {
+      var r = reach(x, y);
+      if (r < CENTRE || r > GRIP[1]) return false;
+      var box = dial.getBoundingClientRect();
+      return Math.abs(x - (box.left + box.width / 2)) / (box.width / 2) > r * ASIDE;
     }
 
     /* Focus left on a radio that is not the chosen one — by a press on a
@@ -1165,15 +1180,19 @@
       };
     });
 
-    /* The knurl is touch-action: none, but Chromium adjusts a touch onto
-       the nearest thing that answers a tap, and near a slice that is the
-       slice's radio, which is pan-y: a vertical drag on the ring scrolled
-       the page. So a touch that starts on the ring keeps the page still
-       here, by radius, whatever it was given to. */
+    /* A touch the dial keeps from the page: one on the ring, or on an option
+       to either side. Told by where it landed and not by which way it goes,
+       because a browser asks once, at the first touchmove, and one move of a
+       finger is a pixel or two in no direction in particular. And by radius
+       and angle rather than touch-action, because the options turn, and
+       because Chromium adjusts a touch onto the nearest thing that answers a
+       tap: near a slice the ring's touches went to its radio, which is pan-y.
+       A press on the key is the key's and starts no drag. */
     var gripped = false;
     dial.addEventListener('touchstart', function (e) {
       var t = e.touches[0];
-      gripped = e.touches.length === 1 && onGrip(t.clientX, t.clientY);
+      gripped = e.touches.length === 1 && (onGrip(t.clientX, t.clientY) ||
+        (isAside(t.clientX, t.clientY) && !(e.target.closest && e.target.closest('.mode-dial__commit'))));
     }, { passive: true });
     dial.addEventListener('touchmove', function (e) {
       if (gripped && e.cancelable) e.preventDefault();
