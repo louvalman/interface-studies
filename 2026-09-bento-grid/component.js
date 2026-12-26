@@ -44,6 +44,14 @@
     return CAN_MORPH && !motion.matches;
   }
 
+  /* The change that owns the document's transition. There is only ever one: a
+     change made while another is running skips it, and the skipped one's
+     `finished` settles while the new one is already on screen. Cleaning up
+     then took the names and the mark off the change that was running, so a
+     second tile tapped inside the first's 460ms jumped to its place, over a
+     page that took no clicks. So only the owner cleans up. */
+  var owner = null;
+
   var boards = document.querySelectorAll('.bento-grid');
   Array.prototype.forEach.call(boards, setup);
 
@@ -80,6 +88,8 @@
          while this component's transition is running, and only then — see
          "the page stays live" there. It goes on and comes off with the
          duration, on the same element and for the same reason. */
+      if (owner) owner.label(false);
+      var mine = owner = { label: label };
       label(true);
       document.documentElement.style.setProperty('--bento-grid-morph', MORPH_MS + 'ms');
       document.documentElement.setAttribute('data-bento-grid-morph', '');
@@ -97,7 +107,15 @@
 
       transition.finished.then(done, done);
 
+      /* Being skipped is an answer here, not a fault: the change has happened
+         and only its motion was cut short. Unheard, it is an error in the
+         console of whatever page this is on. */
+      transition.ready.catch(function () {});
+      transition.updateCallbackDone.catch(function () {});
+
       function done() {
+        if (owner !== mine) return;
+        owner = null;
         label(false);
         document.documentElement.style.removeProperty('--bento-grid-morph');
         document.documentElement.removeAttribute('data-bento-grid-morph');

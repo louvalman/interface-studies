@@ -1214,6 +1214,12 @@ own transitions — the window it already publishes its duration in — and both
 rules key off it, so they match nothing while anything else on the page is
 transitioning.
 
+**Only the newest transition cleans up.** A document runs one at a time: a
+second skips the first, whose `finished` settles while the second is on
+screen. The bento's cleanup then took the names and the mark off the change
+that was running, so a tile tapped inside another's 460ms jumped, over a page
+that took no clicks.
+
 ## A React adapter, generated
 
 A study may carry `component.react.jsx`: the component as a standalone React
