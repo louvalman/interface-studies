@@ -17,13 +17,22 @@
   function language(v) { return v === 'en' || v === 'da' ? v : null; }
   function theme(v) { return v === 'dark' || v === 'light' ? v : null; }
 
+  // The address hands a choice over, so on the way in it outranks what is
+  // stored. When the browser's Back or Forward brings the page back it is
+  // the older of the two, and would undo a choice made on the page just
+  // come from.
+  var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  var cameBack = !!nav && nav.type === 'back_forward';
+
   // Only a choice travels: one handed over in the address, one stored, or
   // one made here. A default is not a choice, and the index would only
   // resolve it the same way. Both are resolved before anything writes the
   // back link, so it is never written from half an answer.
   var langFromQuery = language(params.get('lang'));
-  var chosenLang = langFromQuery || language(stored(LANG_KEY));
-  var chosenTheme = theme(params.get('theme')) || theme(stored(THEME_KEY));
+  var storedLang = language(stored(LANG_KEY));
+  var storedTheme = theme(stored(THEME_KEY));
+  var chosenLang = cameBack && storedLang || langFromQuery || storedLang;
+  var chosenTheme = cameBack && storedTheme || theme(params.get('theme')) || storedTheme;
 
   function syncBack() {
     if (!back) return;
@@ -43,6 +52,12 @@
       history.replaceState(history.state, '', url);
     } catch (err) { /* file:// can refuse replaceState */ }
   }
+
+  function rewriteLang() { rewrite('lang', chosenLang === 'en' ? null : chosenLang); }
+  function rewriteTheme() { rewrite('theme', chosenTheme); }
+
+  if (cameBack && storedLang) rewriteLang();
+  if (cameBack && storedTheme) rewriteTheme();
 
   // A page's hook runs inside the chrome's own flow, so a hook that throws
   // is rethrown on its own turn rather than taking the switches down.
@@ -103,13 +118,22 @@
       b.addEventListener('click', function () {
         chosenLang = b.dataset.lang;
         store(LANG_KEY, chosenLang);
-        rewrite('lang', chosenLang === 'en' ? null : chosenLang);
+        rewriteLang();
         apply(chosenLang);
       });
     });
 
+    // Brought back whole, with this script still where it was left.
+    window.addEventListener('pageshow', function (event) {
+      var now = event.persisted && language(stored(LANG_KEY));
+      if (!now || now === root.lang) return;
+      chosenLang = now;
+      rewriteLang();
+      apply(now);
+    });
+
     // A handover is a choice and is kept; a default is not.
-    if (langFromQuery) store(LANG_KEY, langFromQuery);
+    if (langFromQuery) store(LANG_KEY, chosenLang);
     apply(chosenLang || 'en');
   })();
 
@@ -137,7 +161,7 @@
       toggle.addEventListener('click', function () {
         chosenTheme = shown() === 'dark' ? 'light' : 'dark';
         store(THEME_KEY, chosenTheme);
-        rewrite('theme', chosenTheme);
+        rewriteTheme();
         // Hung on <html> for its own length and taken off again, so the rule
         // is not on every element for the rest of the session.
         root.classList.add('is-theming');
@@ -146,6 +170,14 @@
         paint();
       });
     }
+
+    window.addEventListener('pageshow', function (event) {
+      var now = event.persisted && theme(stored(THEME_KEY));
+      if (!now || now === chosenTheme) return;
+      chosenTheme = now;
+      rewriteTheme();
+      paint();
+    });
 
     if (media) {
       var follow = function () { if (!chosenTheme) paint(); };

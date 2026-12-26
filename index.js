@@ -49,6 +49,16 @@ function withParam(src, key, value) {
   return path + '?' + params.toString();
 }
 
+// Whether the browser's own Back or Forward brought this page back. The query
+// is how one page hands a choice to the next, so on the way in it outranks what
+// is stored. On the way back it is the older of the two: it says what was
+// chosen when the page was left, and a language or a theme picked on the page
+// just come from was undone by it, and then stored over.
+const CAME_BACK = (() => {
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  return Boolean(nav && nav.type === 'back_forward');
+})();
+
 // --- language ------------------------------------------------------------
 //
 // Site chrome only. A study's demo page is its own document and keeps its
@@ -323,28 +333,42 @@ function withParam(src, key, value) {
     try { localStorage.setItem(STORE_KEY, lang); } catch (err) { /* private mode */ }
   }
 
+  // Keep ?lang= in step with the choice. Left stale, it would win over the
+  // stored value on the next reload and undo the switch.
+  function keepAddress(lang) {
+    try {
+      const url = new URL(location.href);
+      if (lang === 'da') url.searchParams.set('lang', 'da');
+      else url.searchParams.delete('lang');
+      history.replaceState({}, '', url);
+    } catch (err) { /* file:// can refuse replaceState */ }
+  }
+
   buttons.forEach((b) => {
     b.addEventListener('click', () => {
       apply(b.dataset.lang);
-
-      // Keep ?lang= in step with the choice. Left stale, it would win over
-      // the stored value on the next reload and undo the switch.
-      try {
-        const url = new URL(location.href);
-        if (b.dataset.lang === 'en') url.searchParams.delete('lang');
-        else url.searchParams.set('lang', b.dataset.lang);
-        history.replaceState({}, '', url);
-      } catch (err) { /* file:// can refuse replaceState */ }
+      keepAddress(b.dataset.lang);
     });
   });
 
   // A demo page hands the language back the same way it received it.
   const fromQuery = new URLSearchParams(location.search).get('lang');
 
-  let saved = null;
-  try { saved = localStorage.getItem(STORE_KEY); } catch (err) { /* private mode */ }
+  function stored() {
+    try { return localStorage.getItem(STORE_KEY); } catch (err) { return null; }
+  }
 
-  const initial = fromQuery || saved;
+  const saved = stored();
+  const initial = CAME_BACK ? saved || fromQuery : fromQuery || saved;
+  if (CAME_BACK && saved) keepAddress(saved);
+
+  // Brought back whole, with this script still where it was left.
+  window.addEventListener('pageshow', (event) => {
+    const now = event.persisted && stored();
+    if (!now || now === current) return;
+    keepAddress(now);
+    apply(now === 'da' ? 'da' : 'en');
+  });
 
   // Deferred by a microtask so every lang:change listener further down this
   // file is attached before the first one fires — otherwise script-written
@@ -420,14 +444,35 @@ function withParam(src, key, value) {
   //
   // A demo page hands the choice back the way it received it, so the query
   // string comes first here for the same reason it does for the language.
-  let chosen = new URLSearchParams(location.search).get('theme');
-  if (chosen !== 'dark' && chosen !== 'light') {
-    chosen = null;
-    try { chosen = localStorage.getItem(STORE_KEY); } catch (err) { /* private mode */ }
-    if (chosen !== 'dark' && chosen !== 'light') chosen = null;
-  } else {
-    try { localStorage.setItem(STORE_KEY, chosen); } catch (err) { /* private mode */ }
+  const valid = (v) => (v === 'dark' || v === 'light' ? v : null);
+
+  function stored() {
+    try { return valid(localStorage.getItem(STORE_KEY)); } catch (err) { return null; }
   }
+
+  // Left stale, an older ?theme= would win over the stored one on the next
+  // reload and undo the switch.
+  function keep() {
+    try { localStorage.setItem(STORE_KEY, chosen); } catch (err) { /* private mode */ }
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('theme', chosen);
+      history.replaceState({}, '', url);
+    } catch (err) { /* file:// can refuse replaceState */ }
+  }
+
+  const fromQuery = valid(new URLSearchParams(location.search).get('theme'));
+  let chosen = CAME_BACK ? stored() || fromQuery : fromQuery || stored();
+  if (fromQuery) keep();
+
+  // Brought back whole, with this script still where it was left.
+  window.addEventListener('pageshow', (event) => {
+    const now = event.persisted && stored();
+    if (!now || now === chosen) return;
+    chosen = now;
+    keep();
+    paint();
+  });
 
   function shown() {
     return chosen || (media && media.matches ? 'dark' : 'light');
@@ -492,16 +537,7 @@ function withParam(src, key, value) {
   let settle = 0;
   toggle.addEventListener('click', () => {
     chosen = shown() === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem(STORE_KEY, chosen); } catch (err) { /* private mode */ }
-
-    // Keep ?theme= in step with the choice, the way the language switch does:
-    // left stale, an older value would win over the stored one on the next
-    // reload and undo the switch.
-    try {
-      const url = new URL(location.href);
-      url.searchParams.set('theme', chosen);
-      history.replaceState({}, '', url);
-    } catch (err) { /* file:// can refuse replaceState */ }
+    keep();
 
     // The crossfade is hung on <html> for its own length and taken off again,
     // so the rule is not sitting on every element for the rest of the session.

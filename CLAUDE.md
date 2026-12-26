@@ -1046,6 +1046,14 @@ plate's Draw again, keeps what was chosen rather than the query the page
 was opened with. Only a choice travels in the back link, EN included. A
 default is not a choice, and is not stored.
 
+**The browser's Back and Forward turn that round.** On the way in the address
+is the newest thing said about the language and the theme. On the way back it
+is the oldest: it says what was chosen when that page was left. A theme picked
+on a study was undone by Back, and stored over, and the same the other way by
+Forward. So a page the browser brought back (`back_forward`, or a `pageshow`
+that is `persisted`, which is how Safari returns one) takes the stored choice
+and puts its address in step. The index and the generated chrome both do it.
+
 Checked against the pages as they were, on all ten at 1440, 390 and 320:
 720 combinations of width, system theme, query and storage, with every
 translated string, label, title, back link and pressed state read back, and
