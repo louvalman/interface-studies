@@ -1458,8 +1458,8 @@ decided the target, and that arithmetic is what used to land cards off the mark.
 A press that never moved takes the same walked path, because snap is still held
 off and giving it back to a rail standing between two cards is the yank.
 
-`gesturing()` counts the landing as the rail still moving, so the recycle holds
-off and the read mark does not start a card until it has arrived.
+`gesturing()` counts the landing as the rail still moving, so the read mark does
+not start a card until it has arrived.
 
 What ends the landing is `scrollend`, and a backstop timer behind it in case
 none comes. The backstop alone was a second of dead air: the card was on the
@@ -1469,8 +1469,8 @@ mark, visibly stopped, and nothing had started — the animation is told to run 
 
 Quiet is not enough on its own to go on. `scrollLeft` quantises to whole pixels,
 so the tail of an ease-out sits on one of them for longer than those two ticks
-while the scroll is still live, and ending the landing there would recycle the
-rail mid-motion — which is the seam jump. The poll therefore wants the rail
+while the scroll is still live, and ending the landing there would start the
+previews under a rail that is still moving. The poll therefore wants the rail
 quiet *and* on a snap position: landed, not merely slow. Anything else waits out
 the backstop, which is what it is for.
 
@@ -1559,6 +1559,29 @@ and the drift control hides itself — the one case documented under
 screen than that needs a wider card, and the pair to keep in step is `--card-w`
 and `--preview-scale`.
 
+**The loop never writes the scroll while the browser is scrolling.** A card that
+leaves one end is given the other end's `order`, and what keeps the screen still
+is a runway: a blank item in front of the first card, `--rail-runway`, that grows
+or shrinks by the card's width in the same breath. It used to be `scrollLeft`,
+pulled back by a card, and a few quick flicks sent the rail round the whole set
+many times over. A browser plans a glide to a fixed `scrollLeft`, so a rail
+pulled back under one is a card further from the target, crosses the seam again
+on the next frame, and is pulled back again. Simulated, a glide of three cards
+travelled thirty-one. A swipe that lands mid-glide met the same write once: the
+gesture put the old position back, and forty quick swipes jumped fifteen times,
+by up to five cards. With the runway those are three cards and none.
+
+The runway is 60 cards and is put back to that when it has changed by half,
+which is the one scroll write the loop has left. It happens while `index.js` is
+itself what moves the rail, or once the rail has been quiet for 250ms, and never
+from a scroll event (`recycle`'s `live`). At that same quiet moment a rail
+standing between two cards is walked onto one, since a wheel could leave it
+there. It has to be an item of the row and not padding: padding wider than the
+track makes the track that wide. Not checked on a Mac's own trackpad momentum or
+on an iPhone, which are what it has to hold on; what stood in for them is
+a glide that keeps to its target, real touch events in Chromium, and wheel
+events in Chromium and WebKitGTK.
+
 **When the control is missing, those are the two reasons**, and they are worth
 telling apart before looking anywhere else: the row is too short to loop, or
 reduced motion is set. Everything else about the drift is about when it stops,
@@ -1588,8 +1611,10 @@ screen.
 
 The pointer path still steps itself, through `stepTo`, and keeps the old
 arithmetic. There is nothing native to defer to there: the drag is scripted from
-`pointermove`, there is no momentum, and a recycle mid-step has to move both
-ends of the animation underneath it.
+`pointermove`, there is no momentum, and restoring the runway mid-step has to
+move both ends of the animation underneath it. A hand that arrives during a step
+stops it (`stepStop`): with both writing the scroll, six quick drags travelled
+10.3 cards to go 6.
 
 Cards run their preview in place, via the message contract above. The quick-look
 overlay iframes the same `preview.html` again at full logical size with pointer

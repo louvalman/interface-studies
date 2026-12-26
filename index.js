@@ -1498,7 +1498,6 @@ function withParam(src, key, value) {
     // longer covers the viewport takes the loop and the drift with it, which
     // is what syncDriftBtn reads.
     number();
-    track.scrollLeft = 0;
     rebuildRing();
 
     // Not restarted here: the filter handler stops the drift on purpose, and a
@@ -1799,32 +1798,22 @@ function withParam(src, key, value) {
     return sized().max;
   }
 
-  // Where the recycle parks the rail: the middle of the row.
-  //
-  // It used to park one card in, which left a card and a quarter of row behind
-  // the rail and three and a half in front. Touch is the half of this that
-  // cannot recycle mid-gesture — writing scrollLeft under a native scroll is
-  // writing underneath the thing doing the scrolling, and takes the momentum
-  // with it — so a swipe has only the row that is already there to spend, and
-  // backwards it ran out after a card and a quarter. Past that the rail hits
-  // scrollLeft 0, rubber-bands against a wall it is not supposed to have, and
-  // the recycle that was waiting for the gesture to end lands all at once.
-  // That is the jump at the seam.
-  //
-  // The band is a card wide and any w-periodic lattice has exactly one point
-  // in it, so parking it on the middle lands the rail on the snap position
-  // nearest the middle without this having to know where the snap positions
-  // are. Same slack either way, and about twice what a backwards swipe had.
+  // Where the recycle keeps the rail: the middle of the row. Touch and a wheel
+  // are the browser's, and can cover a few cards before a scroll event reaches
+  // this thread, so the cards on either side have to be there already. The
+  // band is a card wide and any w-periodic lattice has exactly one point in
+  // it, so the middle lands the rail on the snap position nearest the middle
+  // without this having to know where the snap positions are.
   function homePos() {
-    return maxScroll() / 2;
+    return lead + (maxScroll() - lead) / 2;
   }
 
   // --- the loop ---------------------------------------------------------
 
   // The rail has no ends. Rather than cloning the set — which would mean a
   // second live component for every card — each card is recycled: the one that
-  // has scrolled clear of the left goes to the back of the row, and the scroll
-  // position is pulled back by exactly its width in the same breath. Every
+  // has scrolled clear of the left goes to the back of the row, and the runway
+  // in front of the row grows by exactly its width in the same breath. Every
   // pixel under the viewport is where it was, so there is no moment to see.
   //
   // The move is a flex `order`, never a DOM move. Re-inserting an iframe
@@ -1833,6 +1822,41 @@ function withParam(src, key, value) {
   // repositions the card with the DOM untouched and the component still
   // running. That is the whole reason this is possible without clones.
   let ring = [];
+
+  // The runway: blank length in front of the first card, in px, which the
+  // stylesheet draws as an empty item of the row. It is there so that a recycle
+  // never has to write the scroll position.
+  //
+  // It used to, pulling scrollLeft back by the card it had moved, and that is
+  // only safe while nothing else is moving the rail. A browser plans a glide to
+  // a fixed scrollLeft. Pulled back a card under one, the rail is a card
+  // further from the target than it was, so the next frame crosses the seam
+  // again, and is pulled back again: the whole set ran past at a card a frame
+  // for as long as the glide lasted. Measured against a glide that keeps to its
+  // target, three cards asked for and thirty-one travelled. A finger landing
+  // mid-glide is the same thing once: the gesture put back what the recycle had
+  // written, and forty quick swipes jumped fifteen times.
+  //
+  // Nobody sees the runway, since the cards are moved in front of it long
+  // before it could come into view. It is put back to its full length when the
+  // rail has been still for a moment, or while this file is what moves it, and
+  // only once it has changed by half. That is the one write left.
+  const RUNWAY = 60;           // cards
+  let lead = 0;
+
+  function setLead(px) {
+    if (px === lead) return;
+    if (metrics) metrics.max += px - lead;
+    lead = px;
+    track.style.setProperty('--rail-runway', `${px}px`);
+  }
+
+  // The start of the row, for whatever rebuilds it. The runway goes first:
+  // snap is on, and with it there the nearest card to 0 is the far end of it.
+  function toStart() {
+    setLead(0);
+    track.scrollLeft = 0;
+  }
 
   // What the row is currently made of. A filtered card is display:none, so it
   // occupies no place in the row and must not hold one in the ring either —
@@ -1852,6 +1876,9 @@ function withParam(src, key, value) {
     ring = laidOut();
     forget();          // a different set of cards is a different row
     applyRing();
+    // After the new order, not before it: snap follows the card it was holding,
+    // so a start taken first was carried to wherever that card had gone.
+    toStart();
     recycle();
   }
 
@@ -1868,11 +1895,13 @@ function withParam(src, key, value) {
     return m.step > 0 && (ring.length - 1) * m.step - m.client >= m.step;
   }
 
-  // scrollLeft is held within half a card either side of the middle of the row
-  // (see homePos), so there is as much row to scroll back into as there is to
-  // scroll forward through. Returns the distance the scroll was moved, because anything holding
-  // a scroll position of its own — a drag's origin, a step's two ends — has to
-  // move with it or it will fight the recycle on the next frame.
+  // Keeps the rail within half a card of the middle of the row (see homePos),
+  // so there is as much row to scroll back into as there is to scroll forward
+  // through. Returns the distance the scroll was moved, which is 0 but for the
+  // moment the runway is restored, because anything holding a scroll position
+  // of its own — a drag's origin, a step's two ends — has to move with it or it
+  // will fight the recycle on the next frame.
+  //
   // `at` is the position the caller has just put the scroll at. Reading it back
   // off the element instead is what made dragging expensive: a scrollLeft write
   // followed by a scrollLeft read is a question the browser cannot answer
@@ -1880,46 +1909,45 @@ function withParam(src, key, value) {
   // pointermove. Measured at one forced layout per move, about a hundred and
   // sixty in a three-second drag, against none while the rail sits still.
   // Callers that have not just written it pass nothing and pay for one read.
-  function recycle(at) {
+  //
+  // `live` is a caller that cannot say the browser has finished with the
+  // scroll, and it is never written for one.
+  function recycle(at, live) {
     if (!loopable() || keyed) return 0;
 
     const w = step();
-    const home = homePos();
+    const full = RUNWAY * w;
     let pos = at === undefined ? track.scrollLeft : at;
     let shifted = 0;
-    let guard = ring.length * 2;
 
-    while (guard-- > 0 && pos >= home + w * 0.5) {
-      rotate(1);
-      pos -= w;
+    if (!live && Math.abs(lead - full) > full / 2) {
+      shifted = full - lead;
+      pos += shifted;
+      setLead(full);
+      holdSnap();
       track.scrollLeft = pos;
-      shifted -= w;
     }
 
-    guard = ring.length * 2;
-    while (guard-- > 0 && pos < home - w * 0.5) {
-      rotate(-1);
-      pos += w;
-      track.scrollLeft = pos;
-      shifted += w;
+    // Backwards, no further than there is runway to give up.
+    const turns = Math.max(Math.round((pos - homePos()) / w), -Math.floor(lead / w));
+    if (turns) {
+      for (let n = turns; n > 0; n--) ring.push(ring.shift());
+      for (let n = turns; n < 0; n++) ring.unshift(ring.pop());
+      applyRing();
+      setLead(lead + turns * w);
     }
 
     return shifted;
   }
 
-  // Mandatory snap re-snaps whenever the layout under it changes, and a
-  // recycle is a layout change — left alone it drags the scroll to the next
-  // card and undoes exactly the compensation that makes the move invisible.
-  // Suppressed for the frame the move happens in, and restored after, by which
-  // point the scroll is back on the card it started on and re-snapping is a
-  // no-op. The class is a third way into the same rule .is-drifting uses.
+  // Mandatory snap re-snaps whenever the layout under it changes, and would
+  // take a restored runway for one: the scroll has moved and so has every card.
+  // Off for the frame it happens in, and back after, by which point the scroll
+  // is on the card it started on and re-snapping is a no-op. The class is a
+  // third way into the same rule .is-drifting uses.
   let snapFrame = 0;
 
-  function rotate(direction) {
-    if (direction > 0) ring.push(ring.shift());
-    else ring.unshift(ring.pop());
-    applyRing();
-
+  function holdSnap() {
     track.classList.add('is-recycling');
     cancelAnimationFrame(snapFrame);
     snapFrame = requestAnimationFrame(() => {
@@ -1928,16 +1956,34 @@ function withParam(src, key, value) {
     });
   }
 
+  // The runway back to its full length after a scroll the browser did, once
+  // the rail has been quiet long enough for no part of it to be left: the tail
+  // of a glide moves by less than a pixel, and sends nothing for it.
+  const REST_MS = 250;
+  let restTimer = 0;
+
+  function recycleAtRest() {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => {
+      if (gesturing() || wheelHeld || drift !== 'off') return;
+      recycle();
+      // Snap should have it on a card by now. A wheel's last events can leave
+      // it between two, with nothing further coming to finish the job.
+      const at = track.scrollLeft;
+      if (loopable() && !keyed && Math.abs(at - snapPos(at)) > 2) settle();
+    }, REST_MS);
+  }
+
   // Called where the row's width may have changed under the rail. Dropping
   // below the loopable line with a rotated ring would leave a finite rail not
   // starting at the newest study, so it is put back in its authored order.
   function normalise() {
     if (loopable()) { recycle(); return; }
     const row = laidOut();
-    if (!ring.length || ring.every((el, i) => el === row[i])) return;
+    if (!ring.length || (!lead && ring.every((el, i) => el === row[i]))) return;
     ring = row;
     applyRing();
-    track.scrollLeft = 0;
+    toStart();
   }
 
   // Tab walks the cards in the order of the file, and the loop lays them out in
@@ -1965,7 +2011,6 @@ function withParam(src, key, value) {
     if (keyed || !piece || !loopable()) return;
     keyed = true;
     const row = laidOut();
-    if (ring.every((el, i) => el === row[i])) return;
 
     const tr = track.getBoundingClientRect();
     const r = piece.getBoundingClientRect();
@@ -1974,15 +2019,11 @@ function withParam(src, key, value) {
 
     ring = row;
     applyRing();
+    setLead(0);        // finite while it is being tabbed, so nothing before 01
     const to = seen ? piece.offsetLeft - onScreen : piece.offsetLeft - sized().inset;
 
-    track.classList.add('is-recycling');
+    holdSnap();
     track.scrollLeft = Math.max(0, Math.min(maxScroll(), to));
-    cancelAnimationFrame(snapFrame);
-    snapFrame = requestAnimationFrame(() => {
-      snapFrame = 0;
-      track.classList.remove('is-recycling');
-    });
     syncSoon();
   }
 
@@ -2236,6 +2277,16 @@ function withParam(src, key, value) {
   let stepStart = 0;
   let stepMs = STEP_MS;
 
+  // A hand arriving mid-step takes the rail over, and the step has to let go.
+  // Left running, both write the scroll: six quick drags travelled 10.3 cards
+  // to go 6, with a jump backwards in every one but the first.
+  function stepStop() {
+    if (!stepFrame) return;
+    cancelAnimationFrame(stepFrame);
+    stepFrame = 0;
+    track.classList.remove('is-stepping');
+  }
+
   function stepTo(target, ms) {
     cancelAnimationFrame(stepFrame);
     stepFrame = 0;
@@ -2337,7 +2388,8 @@ function withParam(src, key, value) {
     landing = false;
     stopWaiting();
     track.classList.remove('is-dragging');   // a no-op unless the finger never moved
-    recycle();
+    recycle(undefined, true);
+    recycleAtRest();
     settleWork();
   }
 
@@ -2357,8 +2409,8 @@ function withParam(src, key, value) {
     //
     // Quiet alone is not enough to go on. scrollLeft quantises to whole pixels,
     // so the tail of an ease-out sits on one of them for longer than these two
-    // ticks while the scroll is still live, and finishing there would recycle
-    // the rail mid-motion — which is the seam jump. So the rail has to be quiet
+    // ticks while the scroll is still live, and finishing there would start the
+    // previews mid-motion. So the rail has to be quiet
     // AND on a snap position: landed, not merely slow. Anything else waits out
     // the backstop, which is what it is for.
     let was = track.scrollLeft;
@@ -2437,22 +2489,16 @@ function withParam(src, key, value) {
     if (event.key === 'End') { event.preventDefault(); driftStop(); scrollToEdge(true); }
   });
 
-  // A scroll the rail did not drive — a swipe and its momentum, a trackpad,
-  // a focus jump. The drift, a step and a drag each recycle on their own
-  // schedule, and would fight a second one here.
+  // A scroll the rail did not drive — a swipe and its momentum, a trackpad, a
+  // focus jump. The drift, a step and a drag each recycle on their own
+  // schedule, and would fight a second one here. The browser may still be in
+  // the middle of this one, so it is followed rather than corrected: cards
+  // change ends and the scroll is left alone.
   track.addEventListener('scroll', () => {
-    // Never while a finger is down. A recycle writes scrollLeft, and writing it
-    // under a native gesture is writing underneath the thing doing the
-    // scrolling — the browser is tracking the finger against an offset it set
-    // itself, and moving that offset is how a swipe loses its momentum. The
-    // row carries a card of slack either side, which is more than a gesture
-    // spends before it ends, and the step that follows recycles on every frame
-    // of itself.
-    // Never under a glide either: a scrollLeft write cancels a native smooth
-    // scroll, and the recycle would stop it halfway.
-    // Never while a landing is still travelling: a scrollLeft write would cut
-    // the momentum short, and the browser is mid-decision about where to snap.
-    if (!stepFrame && !dragging && !touching && !landing && drift !== 'on') recycle();
+    if (!stepFrame && !dragging && drift !== 'on') {
+      recycle(undefined, true);
+      recycleAtRest();
+    }
     syncSoon();
   }, { passive: true });
 
@@ -2756,10 +2802,32 @@ function withParam(src, key, value) {
   // ask a vertical wheel for a horizontal scroll. Equal deltas are the
   // diagonal start of a two-finger swipe and count as vertical: a gesture that
   // means the rail resolves into one within a frame or two.
+  let wheelHeld = false;
+  let wheelTimer = 0;
+
+  function wheelFree() {
+    clearTimeout(wheelTimer);
+    if (!wheelHeld) return;
+    wheelHeld = false;
+    if (!gesturing() && drift === 'off') settle();   // its own class first
+    track.classList.remove('is-wheeling');
+  }
+
   track.addEventListener('wheel', (event) => {
     if (listed()) return;
     const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
     if (!sideways) return;
+    // Snap stays off until the wheel lets up, for the gesture that takes the
+    // rail over from the drift or a step. Given back to a rail standing between
+    // two cards it pulls it to the nearest one at once, and a gentle flick went
+    // on that and nowhere. wheelFree lands this one.
+    if (stepFrame || drift !== 'off') wheelHeld = true;
+    if (wheelHeld) {
+      track.classList.add('is-wheeling');
+      clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(wheelFree, REST_MS);
+    }
+    stepStop();
     driftStop(true, false);
   }, { passive: true });
 
@@ -2864,6 +2932,7 @@ function withParam(src, key, value) {
     // finger landing on a drifting rail used to produce. Nothing is committed
     // by this: a press that turns out to be a tap settles on pointerup.
     track.classList.add('is-dragging');
+    stepStop();
 
     // And the rail stops under the finger. pointerenter usually has this in
     // hand already, but a pointer that arrives by landing rather than by
@@ -2969,7 +3038,7 @@ function withParam(src, key, value) {
 
   // Watched, not driven. The browser scrolls the rail, carries its own momentum
   // and picks the card to snap to; this notes that a finger is down so the
-  // recycle, the read mark and the drift keep out of the way, and it hands snap
+  // read mark and the drift keep out of the way, and it hands snap
   // back at the one moment that makes the fling behave.
   let touching = false;
   let touchFrom = 0;      // scroll position at touchstart
@@ -2979,8 +3048,10 @@ function withParam(src, key, value) {
     // A finger on a list is the page scrolling. Taken as the rail's gesture it
     // would pause every preview and wait for a landing that never comes.
     if (listed()) return;
-    // A finger arriving mid-landing takes it over.
-    if (landing) finishLanding();
+    // A finger arriving mid-landing takes it over, and nothing else: finishing
+    // it would start the previews this is about to stop.
+    landing = false;
+    stopWaiting();
     touching = true;
     touchMoved = false;
     touchFrom = track.scrollLeft;
@@ -2989,6 +3060,7 @@ function withParam(src, key, value) {
     // has stopped between two cards — which is where the drift leaves it —
     // jumps to the nearest one under the finger.
     track.classList.add('is-dragging');
+    stepStop();
     driftStop(true, false);
     hush();
     pauseAll(true);
@@ -3717,7 +3789,6 @@ function withParam(src, key, value) {
 
       // Every measurement of the row is of the other layout now. rebuildRing
       // drops them, and in the list it lays the cards out newest first.
-      track.scrollLeft = 0;
       rebuildRing();
       rescale();
       sync();

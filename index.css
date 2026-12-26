@@ -1130,6 +1130,17 @@ body.is-locked {
 
 .rail__track::-webkit-scrollbar { display: none; }
 
+/* The runway: blank length in front of the first card, which lets the loop
+   move cards from one end to the other without moving the scroll. index.js
+   sets it, and it is nothing without script. An item of the row rather than
+   padding, because padding wider than the track makes the track that wide; it
+   takes back the gap the row puts after it. */
+.rail__track::before {
+  content: "";
+  flex: 0 0 var(--rail-runway, 0px);
+  margin-right: calc(-1 * var(--rail-gap));
+}
+
 /* The ring goes round the rail, not the track: the track's left edge is under
    the mask below, which would take the ring's left side with it. */
 .rail__track:focus-visible { outline: none; }
@@ -1167,6 +1178,7 @@ body.is-locked {
    they stop, and lands the rail on a card for free. */
 .rail__track.is-drifting,
 .rail__track.is-stepping,
+.rail__track.is-wheeling,
 .rail__track.is-recycling {
   scroll-snap-type: none;
   scroll-behavior: auto;
@@ -1739,6 +1751,8 @@ body.is-locked {
   scroll-snap-type: none;
   cursor: auto;
 }
+
+:root[data-view="list"] .rail__track::before { display: none; }
 
 /* Each row draws the rule above it, so the list closes on one of its own —
    the job the progress track does under the rail, which the list hides. */
