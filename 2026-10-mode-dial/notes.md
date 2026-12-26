@@ -61,10 +61,12 @@ and `.mode-dial--ratchet` gives either finish a voice of its own.
   that angle, and the key is never under 44px across. Names rise as tooltips
   on `:hover`, on `:focus-visible` and, under `(hover: none)`, on `:active`
   and on the checked item, moving toward the centre so a wide word clears its
-  own icon. A sideways swipe across the face turns the dial and a vertical
-  one still scrolls the page. Every text pair clears 4.5:1 and every signal
-  mark 3:1, in both finishes: the display is one ink on one glass, because a
-  second, dimmer ink was the first thing to fall under the floor.
+  own icon. A finger turns the dial from any option, along the arc; only
+  within 30° of the top and the bottom, where up and down runs to the middle
+  and not round it, does a vertical swipe still scroll the page. Every text
+  pair clears 4.5:1 and every signal mark 3:1, in both finishes: the display
+  is one ink on one glass, because a second, dimmer ink was the first thing
+  to fall under the floor.
 
 ## Measured
 
@@ -94,10 +96,27 @@ What the bullets above rest on, and what was tried on the way.
 - Pointer angle by `Math.atan2`, checking each radio 0.6 of a step past its
   detent, one detent at a time: a sweep of 3.3 steps fires exactly three
   `change` events. A drag starts anywhere on the dial but the key.
-- The knurl is `touch-action: none`; the rest of the dial is `pan-y`, because
-  the knurl is 12px wide on a phone and too thin to aim for. The
-  `pointercancel` that comes with a vertical swipe leaves the dial at the last
-  detent it reached.
+- On touch, where the finger lands settles whose it is. The knurl is
+  `touch-action: none` and is 12px wide on a phone, too thin to aim for; the
+  rest of the dial is `pan-y`, which leaves it the sideways moves and the page
+  the vertical ones. The way round is only sideways at the top and the bottom,
+  though, so of six options two turned the dial and four scrolled the page,
+  every drag, with the dial's own drag cancelled. So component.js also cancels
+  the `touchmove` of a touch that lands more than 30° round from the top or
+  the bottom, between the middle and the knurl's outer edge. On six stops that
+  is the line between the two options and the other four.
+- It goes by the landing and not by the direction, because a browser asks
+  once, at the first `touchmove`, and that is a pixel or two in no direction in
+  particular. The page keeps the two wedges, the middle, the key and
+  everything off the knurl, and the `pointercancel` that comes with a swipe
+  there leaves the dial at the last detent it reached. The cost is a thumb
+  that lands on the side of the face on its way down the page: it turns the
+  dial. A touch on a page that is still coasting is the page's wherever it
+  lands, since the browser does not let its moves be cancelled.
+- Sent as real CDP touches along the arc from every option of the demo's
+  thirteen dials, each at 390, 375 or 320: 78 of 78 turn, none scrolls, each
+  landing on the stop a mouse does; and 66 of 66 on 3- to 8-stop dials, from
+  two resting stops. A vertical swipe scrolls from 27° and turns from 33°.
 - The detent curve, `f(x) = x − k·sin(2πx)/2π`, is monotonic for k ≤ 1 and
   f(x) − f(x−1) = 1. `--mode-dial-notch` is read once, when a drag starts. A
   slow 3.3-step drag sampled 220 times gave 3 ticks, 3 flips and no jumps: at
