@@ -1630,6 +1630,12 @@ move both ends of the animation underneath it. A hand that arrives during a step
 stops it (`stepStop`): with both writing the scroll, six quick drags travelled
 10.3 cards to go 6.
 
+**A press counts from where the rail is going, not from where it is.** Counted
+from the scroll, one that landed during a step only bought back what was left
+of it, and five quick presses on Next moved three cards. A held arrow key is
+the exception and steps every 240ms: its repeats come thirty times a second,
+and under reduced motion, where a step is a jump, they ran 35 cards in two.
+
 Cards run their preview in place, via the message contract above. The quick-look
 overlay iframes the same `preview.html` again at full logical size with pointer
 events *on*, so there the component's real `:hover` does the work and no message
@@ -1770,6 +1776,14 @@ scroller is the arrangement the filter's chip row used, and a phone is the test.
 Closing quick look puts the page back where it was instantly, whatever html's
 own `scroll-behavior`: smooth scrolling had turned that restore into a visible
 scroll on every close.
+
+**Quick look closes over 320ms, and everything can happen in them.** Opening
+another study finishes the first close at once, because the scroll and the focus
+to go back to are read off the page and a locked page has neither. A second
+Escape does nothing: it used to start a second timer, which shut whatever was
+opened next. And the frame is put into the page afresh for each document,
+never navigated: a frame navigated in place adds to the browser's history, and
+four quick looks put seven steps between a reader and Back.
 
 The rail ends on its own rule: `.rail__progress` is both the scroll position
 and the line under the cards, so its track is always drawn and only the fill is
