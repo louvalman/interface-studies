@@ -1046,6 +1046,14 @@ plate's Draw again, keeps what was chosen rather than the query the page
 was opened with. Only a choice travels in the back link, EN included. A
 default is not a choice, and is not stored.
 
+**The browser's Back and Forward turn that round.** On the way in the address
+is the newest thing said about the language and the theme. On the way back it
+is the oldest: it says what was chosen when that page was left. A theme picked
+on a study was undone by Back, and stored over, and the same the other way by
+Forward. So a page the browser brought back (`back_forward`, or a `pageshow`
+that is `persisted`, which is how Safari returns one) takes the stored choice
+and puts its address in step. The index and the generated chrome both do it.
+
 Checked against the pages as they were, on all ten at 1440, 390 and 320:
 720 combinations of width, system theme, query and storage, with every
 translated string, label, title, back link and pressed state read back, and
@@ -1213,6 +1221,12 @@ script marks the root with a `data-<slug>-…` attribute for the length of its
 own transitions — the window it already publishes its duration in — and both
 rules key off it, so they match nothing while anything else on the page is
 transitioning.
+
+**Only the newest transition cleans up.** A document runs one at a time: a
+second skips the first, whose `finished` settles while the second is on
+screen. The bento's cleanup then took the names and the mark off the change
+that was running, so a tile tapped inside another's 460ms jumped, over a page
+that took no clicks.
 
 ## A React adapter, generated
 
@@ -1616,6 +1630,12 @@ move both ends of the animation underneath it. A hand that arrives during a step
 stops it (`stepStop`): with both writing the scroll, six quick drags travelled
 10.3 cards to go 6.
 
+**A press counts from where the rail is going, not from where it is.** Counted
+from the scroll, one that landed during a step only bought back what was left
+of it, and five quick presses on Next moved three cards. A held arrow key is
+the exception and steps every 240ms: its repeats come thirty times a second,
+and under reduced motion, where a step is a jump, they ran 35 cards in two.
+
 Cards run their preview in place, via the message contract above. The quick-look
 overlay iframes the same `preview.html` again at full logical size with pointer
 events *on*, so there the component's real `:hover` does the work and no message
@@ -1756,6 +1776,14 @@ scroller is the arrangement the filter's chip row used, and a phone is the test.
 Closing quick look puts the page back where it was instantly, whatever html's
 own `scroll-behavior`: smooth scrolling had turned that restore into a visible
 scroll on every close.
+
+**Quick look closes over 320ms, and everything can happen in them.** Opening
+another study finishes the first close at once, because the scroll and the focus
+to go back to are read off the page and a locked page has neither. A second
+Escape does nothing: it used to start a second timer, which shut whatever was
+opened next. And the frame is put into the page afresh for each document,
+never navigated: a frame navigated in place adds to the browser's history, and
+four quick looks put seven steps between a reader and Back.
 
 The rail ends on its own rule: `.rail__progress` is both the scroll position
 and the line under the cards, so its track is always drawn and only the fill is

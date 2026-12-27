@@ -49,6 +49,16 @@ function withParam(src, key, value) {
   return path + '?' + params.toString();
 }
 
+// Whether the browser's own Back or Forward brought this page back. The query
+// is how one page hands a choice to the next, so on the way in it outranks what
+// is stored. On the way back it is the older of the two: it says what was
+// chosen when the page was left, and a language or a theme picked on the page
+// just come from was undone by it, and then stored over.
+const CAME_BACK = (() => {
+  const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  return Boolean(nav && nav.type === 'back_forward');
+})();
+
 // --- language ------------------------------------------------------------
 //
 // Site chrome only. A study's demo page is its own document and keeps its
@@ -323,28 +333,42 @@ function withParam(src, key, value) {
     try { localStorage.setItem(STORE_KEY, lang); } catch (err) { /* private mode */ }
   }
 
+  // Keep ?lang= in step with the choice. Left stale, it would win over the
+  // stored value on the next reload and undo the switch.
+  function keepAddress(lang) {
+    try {
+      const url = new URL(location.href);
+      if (lang === 'da') url.searchParams.set('lang', 'da');
+      else url.searchParams.delete('lang');
+      history.replaceState({}, '', url);
+    } catch (err) { /* file:// can refuse replaceState */ }
+  }
+
   buttons.forEach((b) => {
     b.addEventListener('click', () => {
       apply(b.dataset.lang);
-
-      // Keep ?lang= in step with the choice. Left stale, it would win over
-      // the stored value on the next reload and undo the switch.
-      try {
-        const url = new URL(location.href);
-        if (b.dataset.lang === 'en') url.searchParams.delete('lang');
-        else url.searchParams.set('lang', b.dataset.lang);
-        history.replaceState({}, '', url);
-      } catch (err) { /* file:// can refuse replaceState */ }
+      keepAddress(b.dataset.lang);
     });
   });
 
   // A demo page hands the language back the same way it received it.
   const fromQuery = new URLSearchParams(location.search).get('lang');
 
-  let saved = null;
-  try { saved = localStorage.getItem(STORE_KEY); } catch (err) { /* private mode */ }
+  function stored() {
+    try { return localStorage.getItem(STORE_KEY); } catch (err) { return null; }
+  }
 
-  const initial = fromQuery || saved;
+  const saved = stored();
+  const initial = CAME_BACK ? saved || fromQuery : fromQuery || saved;
+  if (CAME_BACK && saved) keepAddress(saved);
+
+  // Brought back whole, with this script still where it was left.
+  window.addEventListener('pageshow', (event) => {
+    const now = event.persisted && stored();
+    if (!now || now === current) return;
+    keepAddress(now);
+    apply(now === 'da' ? 'da' : 'en');
+  });
 
   // Deferred by a microtask so every lang:change listener further down this
   // file is attached before the first one fires — otherwise script-written
@@ -420,14 +444,35 @@ function withParam(src, key, value) {
   //
   // A demo page hands the choice back the way it received it, so the query
   // string comes first here for the same reason it does for the language.
-  let chosen = new URLSearchParams(location.search).get('theme');
-  if (chosen !== 'dark' && chosen !== 'light') {
-    chosen = null;
-    try { chosen = localStorage.getItem(STORE_KEY); } catch (err) { /* private mode */ }
-    if (chosen !== 'dark' && chosen !== 'light') chosen = null;
-  } else {
-    try { localStorage.setItem(STORE_KEY, chosen); } catch (err) { /* private mode */ }
+  const valid = (v) => (v === 'dark' || v === 'light' ? v : null);
+
+  function stored() {
+    try { return valid(localStorage.getItem(STORE_KEY)); } catch (err) { return null; }
   }
+
+  // Left stale, an older ?theme= would win over the stored one on the next
+  // reload and undo the switch.
+  function keep() {
+    try { localStorage.setItem(STORE_KEY, chosen); } catch (err) { /* private mode */ }
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('theme', chosen);
+      history.replaceState({}, '', url);
+    } catch (err) { /* file:// can refuse replaceState */ }
+  }
+
+  const fromQuery = valid(new URLSearchParams(location.search).get('theme'));
+  let chosen = CAME_BACK ? stored() || fromQuery : fromQuery || stored();
+  if (fromQuery) keep();
+
+  // Brought back whole, with this script still where it was left.
+  window.addEventListener('pageshow', (event) => {
+    const now = event.persisted && stored();
+    if (!now || now === chosen) return;
+    chosen = now;
+    keep();
+    paint();
+  });
 
   function shown() {
     return chosen || (media && media.matches ? 'dark' : 'light');
@@ -492,16 +537,7 @@ function withParam(src, key, value) {
   let settle = 0;
   toggle.addEventListener('click', () => {
     chosen = shown() === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem(STORE_KEY, chosen); } catch (err) { /* private mode */ }
-
-    // Keep ?theme= in step with the choice, the way the language switch does:
-    // left stale, an older value would win over the stored one on the next
-    // reload and undo the switch.
-    try {
-      const url = new URL(location.href);
-      url.searchParams.set('theme', chosen);
-      history.replaceState({}, '', url);
-    } catch (err) { /* file:// can refuse replaceState */ }
+    keep();
 
     // The crossfade is hung on <html> for its own length and taken off again,
     // so the rule is not sitting on every element for the rest of the session.
@@ -2447,10 +2483,32 @@ function withParam(src, key, value) {
     track.scrollTo({ left: target, behavior: 'smooth' });
   }
 
+  // One card on from where the rail is going, not from where it is. Counted
+  // from the scroll, a press that landed during a step only bought back the
+  // part of it still to run: five quick presses on Next moved three cards.
+  // A step under way is always heading for a card, and a rail at rest or on
+  // the drift is rounded onto one.
   function scrollBy(direction) {
     const w = step();
     if (w <= 0) return;
-    stepTo(track.scrollLeft + direction * w);
+    const from = stepFrame ? stepTarget : snapPos(track.scrollLeft);
+    const to = from + direction * w;
+    // Only a rail with ends has anywhere to stop, and presses past one of them
+    // must not queue up for the way back to work off.
+    stepTo(loopable() ? to : Math.max(0, Math.min(maxScroll(), to)));
+  }
+
+  // A held key repeats about thirty times a second, which is not thirty
+  // presses. Taken as those, it ran 35 cards in two seconds under reduced
+  // motion, where a step is a jump, and hardly moved at all without it.
+  const HELD_MS = 240;
+  let heldAt = 0;
+
+  function keyStep(event, direction) {
+    if (event.repeat && event.timeStamp - heldAt < HELD_MS) return;
+    heldAt = event.timeStamp;
+    driftStop();
+    scrollBy(direction);
   }
 
   // Home and End had nowhere to go once the row stopped having ends, so they
@@ -2483,8 +2541,8 @@ function withParam(src, key, value) {
 
   track.addEventListener('keydown', (event) => {
     if (listed()) return;   // the page's own keys scroll a list
-    if (event.key === 'ArrowRight') { event.preventDefault(); driftStop(); scrollBy(1); }
-    if (event.key === 'ArrowLeft') { event.preventDefault(); driftStop(); scrollBy(-1); }
+    if (event.key === 'ArrowRight') { event.preventDefault(); keyStep(event, 1); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); keyStep(event, -1); }
     if (event.key === 'Home') { event.preventDefault(); driftStop(); scrollToEdge(false); }
     if (event.key === 'End') { event.preventDefault(); driftStop(); scrollToEdge(true); }
   });
@@ -3198,6 +3256,7 @@ function withParam(src, key, value) {
 
     let restoreFocus = null;
     let closeTimer = null;
+    let finishClose = null;   // set while the overlay is on its way out
     let lockedAt = 0;
     let currentPiece = null;
     let variants = [];
@@ -3360,6 +3419,10 @@ function withParam(src, key, value) {
     // are the same number by construction, not two settings kept in step.
     function queueAutoplay() {
       stopAutoplay();
+      // The pointer leaves the stage when the overlay is taken away under it,
+      // and that is not a reader letting go: the variants went on stepping in
+      // a closed overlay.
+      if (!boxOpen) return;
       if (autoplay !== 'on' || paused || variants.length < 2) return;
 
       const next = (variantIndex + 1) % variants.length;
@@ -3522,10 +3585,29 @@ function withParam(src, key, value) {
       if (!box.hidden && currentPiece) fillFrom(currentPiece);
     });
 
+    // Put into the page afresh for each document. Navigating a frame that is
+    // already there adds a step to the browser's history, so every quick look
+    // left two behind and Back did nothing until they had been worked through.
+    // A frame's first document adds none.
+    function loadFrame(src) {
+      const home = frame.parentNode;
+      const after = frame.nextSibling;
+      frame.remove();
+      frame.src = src;
+      home.insertBefore(frame, after);
+    }
+
     function open(piece) {
       const preview = piece.querySelector('[data-preview]');
       const link = piece.querySelector('.piece__link');
       if (!preview || !link) return;
+
+      // Asked for while the last one is still fading out. That one is finished
+      // first: the page it locked is what the scroll position and the focus are
+      // read from below, and read off a locked page they are the top and
+      // nothing.
+      const from = document.activeElement;
+      if (finishClose) finishClose();
 
       currentPiece = piece;
       fillFrom(piece);
@@ -3548,7 +3630,7 @@ function withParam(src, key, value) {
       variantBar.hidden = true;
       // data-src, not src: the card's own frame is loaded on approach and may
       // still be empty. The path is on the card either way.
-      frame.src = preview.getAttribute('data-src') || preview.getAttribute('src');
+      loadFrame(preview.getAttribute('data-src') || preview.getAttribute('src'));
 
       // The rail must not drift on behind the overlay: the pointer has left the
       // track to get here, so its own pointerleave would otherwise release the
@@ -3556,8 +3638,7 @@ function withParam(src, key, value) {
       boxOpen = true;
       driftHold();
 
-      clearTimeout(closeTimer);
-      restoreFocus = document.activeElement;
+      restoreFocus = from && !box.contains(from) ? from : document.activeElement;
       box.hidden = false;
       lockScroll();
       fitStage();   // sized before it is painted, so it never opens too tall
@@ -3577,7 +3658,9 @@ function withParam(src, key, value) {
     }
 
     function close() {
-      if (box.hidden) return;
+      // Closing already: a second Escape would start a second timer, and the
+      // one left running shut whatever was opened next.
+      if (box.hidden || finishClose) return;
       stopAutoplay();
       paused = false;
       currentPiece = null;
@@ -3585,9 +3668,11 @@ function withParam(src, key, value) {
       box.classList.remove('is-open');
 
       const finish = () => {
+        clearTimeout(closeTimer);
+        finishClose = null;
         box.hidden = true;
         panel.style.width = '';
-        frame.src = 'about:blank';   // stop the preview rather than hide it
+        loadFrame('about:blank');   // stop the preview rather than hide it
         unlockScroll();
         // Scroll is already back where it was; letting focus move it again
         // would jump the rail to wherever the card happens to sit.
@@ -3601,7 +3686,10 @@ function withParam(src, key, value) {
       };
 
       if (reduced.matches) finish();
-      else closeTimer = setTimeout(finish, 320);
+      else {
+        finishClose = finish;
+        closeTimer = setTimeout(finish, 320);
+      }
     }
 
     real().forEach((piece) => {
@@ -3678,6 +3766,7 @@ function withParam(src, key, value) {
       if (variants.length > 1) {
         if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
           event.preventDefault();
+          if (event.repeat) return;   // held, it would flash through them all
           takeOver();
           showVariant(variantIndex + (event.key === 'ArrowRight' ? 1 : -1), { manual: true });
         }
@@ -3889,7 +3978,12 @@ function withParam(src, key, value) {
   syncDriftBtn();
   // Late enough that the previews have landed: a rail that starts moving under
   // five loading skeletons advertises the wait rather than the work.
-  setTimeout(() => { if (driftsUnasked()) driftRun(); }, DRIFT_DELAY);
+  //
+  // Unless someone got there first. A press on Next or a swipe inside this
+  // delay has taken the rail, and it used to set off under them anyway.
+  setTimeout(() => {
+    if (!taken && drift === 'off' && driftsUnasked()) driftRun();
+  }, DRIFT_DELAY);
 })();
 
 
